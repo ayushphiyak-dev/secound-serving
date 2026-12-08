@@ -77,7 +77,7 @@ try {
   await expect(volunteer.locator(".demo-code")).toHaveCount(0);
   await audit(volunteer,"mobile handover form");
   await donor.getByRole("link",{name:"My activity"}).click();
-  await expect(donor.locator(".type")).toContainText("reserved");
+  await expect(donor.getByText(/Your listing · Reserved/)).toBeVisible();
   await donor.getByRole("button",pickup).click();
   const code = await donor.locator(".demo-code").textContent();
   assert.match(code,/^\d{6}$/);

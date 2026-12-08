@@ -9,7 +9,8 @@ from pathlib import Path
 from threading import Barrier
 from unittest.mock import patch
 
-from app import Database, create_app
+from app import create_app
+from board.database import Database
 from rescue import parse_note
 
 HEADERS = {"X-Board-Request": "1"}
