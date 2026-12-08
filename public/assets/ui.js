@@ -23,7 +23,12 @@ export async function api(path, data) {
   let response;
   try { response = await fetch(path, options); }
   catch { throw new Error("The board is offline. Check the connection and try again."); }
-  const result = await response.json();
+  if (!response.headers.get("content-type")?.includes("application/json")) {
+    throw new Error("The board server returned an unexpected response. Check Vercel Function Logs and confirm DATABASE_URL is configured.");
+  }
+  let result;
+  try { result = await response.json(); }
+  catch { throw new Error("The board server returned invalid JSON. Check Vercel Function Logs."); }
   if (!response.ok) throw new Error(result.error || "The request could not be completed.");
   return result;
 }

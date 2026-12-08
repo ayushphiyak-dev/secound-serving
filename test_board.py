@@ -179,10 +179,15 @@ class BoardTests(unittest.TestCase):
         self.assertEqual(connection.query, "SELECT * FROM offers WHERE id=%s AND owner=%(owner)s")
         self.assertEqual(connection.parameters, {"owner": "donor"})
 
-    def test_vercel_requires_a_persistent_database_url(self):
+    def test_vercel_without_database_returns_a_clear_json_error(self):
         with patch.dict(os.environ, {"VERCEL": "1", "DATABASE_URL": "", "SECOND_SERVING_DB": ""}):
-            with self.assertRaisesRegex(RuntimeError, "DATABASE_URL"):
-                create_app()
+            app = create_app()
+        client = app.test_client()
+        with client.get("/") as page:
+            self.assertEqual(page.status_code, 200)
+        response = client.get("/api/board")
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("DATABASE_URL", response.get_json()["error"])
 
     def test_next_demo_batch_preserves_history_and_real_deadlines(self):
         demo = create_app(self.path.with_name("rotation.sqlite3")).test_client()
