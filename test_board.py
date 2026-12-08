@@ -163,7 +163,7 @@ class BoardTests(unittest.TestCase):
             with self.donor.get("/assets/"+name) as response:
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
-        with self.donor.get("/favicon.svg") as response:
+        with self.donor.get("/favicon.svg?v=1") as response:
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.mimetype, "image/svg+xml")
         self.assertIn("no-store", self.donor.get("/api/board").headers["Cache-Control"])
