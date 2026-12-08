@@ -72,7 +72,7 @@ python -m waitress --listen=127.0.0.1:8765 --call app:create_app
 
 ## Deploy on Vercel
 
-The project is configured for Vercel's Flask runtime. Create a Neon PostgreSQL database and add its pooled connection string as the `DATABASE_URL` environment variable in the Vercel project settings. Deploy the repository; Vercel serves the frontend from `public/` and runs the Flask API as a Python function. The app creates its tables on first start. Add `GEMINI_API_KEY` only if you want to enable the optional Gemini reader. `SECOND_SERVING_DEMO=0` disables the sample listings in a new database. For a custom domain, add its hostname as `SECOND_SERVING_HOST` so Flask accepts requests for it.
+The project is configured for Vercel's Python runtime. Create a Neon PostgreSQL database and add its pooled connection string as the `DATABASE_URL` environment variable in the Vercel project settings. The `api/index.py` function runs the Flask app, with requests rewritten to it so both the frontend and `/api/*` endpoints reach Flask. The app creates its tables on first start. Add `GEMINI_API_KEY` only if you want to enable the optional Gemini reader. `SECOND_SERVING_DEMO=0` disables the sample listings in a new database. For a custom domain, add its hostname as `SECOND_SERVING_HOST` so Flask accepts requests for it.
 
 Do not use the local SQLite database for a Vercel deployment: function filesystems are temporary and are not shared across instances. Keep `DATABASE_URL` configured in every Vercel environment (production, preview and development) that should use the board.
 
