@@ -163,7 +163,17 @@ class BoardTests(unittest.TestCase):
             with self.donor.get("/assets/"+name) as response:
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+        with self.donor.get("/favicon.svg") as response:
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.mimetype, "image/svg+xml")
         self.assertIn("no-store", self.donor.get("/api/board").headers["Cache-Control"])
+
+    def test_private_project_files_are_not_public_routes(self):
+        for path in ("/app.py", "/rescue.py", "/gemini.py", "/requirements.txt",
+                     "/model_data/training.tsv", "/test_board.py", "/.env",
+                     "/.git/config", "/data/board.sqlite3"):
+            with self.subTest(path=path):
+                self.assertEqual(self.donor.get(path).status_code, 404)
 
     def test_postgres_query_parameters_are_translated(self):
         class Recorder:

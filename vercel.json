@@ -2,7 +2,7 @@
   "functions": {
     "api/index.py": {
       "includeFiles": "{model_data/**,public/**}",
-      "excludeFiles": "{test_*.py,qa/**,model_data/evaluation.tsv}"
+      "excludeFiles": "{test_*.py,qa/**,model_data/evaluation.tsv,.env*,data/**,**/*.sqlite3,**/*.db,.git/**}"
     }
   },
   "rewrites": [
