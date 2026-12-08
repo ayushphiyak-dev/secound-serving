@@ -6,15 +6,17 @@ The app includes a supervised food classifier that runs on the server without cr
 
 ## Run locally
 
-Use Python 3.10 or newer. From this directory on Windows, run the following commands in PowerShell.
+Use Python 3.10 or newer and Node.js 22.12 or newer. From this directory on Windows, run the following commands in PowerShell.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+npm ci
+npm run build
 .\.venv\Scripts\python.exe app.py
 ```
 
-Open [the local rescue board](http://127.0.0.1:8765). On macOS or Linux, use `.venv/bin/python` as the environment’s interpreter. Once dependencies are installed, the app works without internet access. All illustrations, styles and scripts are bundled.
+Open [the local rescue board](http://127.0.0.1:8765). On macOS or Linux, use `.venv/bin/python` as the environment’s interpreter. The React frontend is built into `public/build`; Flask serves it when present and retains the original static page as a fallback. Once dependencies are installed, the app works without internet access. All illustrations, styles and scripts are bundled.
 
 The first launch creates a SQLite database and six fictional listings with pickup windows relative to launch time. After all six windows end, the next board visit creates a fresh practice batch and preserves prior reservation and collection history. To start a blank board without practice batches, run `python app.py --empty --db data/community.sqlite3`. Existing databases keep their records across restarts.
 
@@ -46,9 +48,10 @@ Portion counts, pickup windows and neighbourhoods use constrained extraction. Co
 ```powershell
 .\.venv\Scripts\python.exe -m unittest -v
 .\.venv\Scripts\python.exe food_model.py
+npm run check
 ```
 
-The backend and model suite runs against disposable databases. It covers simultaneous reservations, exactly-once impact, code visibility, expiry, restart persistence, model abstention, ambiguous inputs, cloud response validation and offline fallback.
+The backend and model suite runs against disposable databases. It covers simultaneous reservations, exactly-once impact, code visibility, expiry, restart persistence, model abstention, ambiguous inputs, cloud response validation and offline fallback. Activate the Python virtual environment before running the npm checks; `npm test` runs both the Vitest frontend tests and Python backend suite, and `npm run check` also runs lint, type checks, and a production frontend build.
 
 The classifier matched the expected outcome on all 30 authored evaluation messages, including 6 messages with no identifiable food type. The 24 food messages contain familiar food vocabulary in new wording. Both datasets are included in `model_data/`. This measures performance on a small controlled set. Field accuracy on independently collected donor messages remains unmeasured.
 
@@ -72,7 +75,7 @@ python -m waitress --listen=127.0.0.1:8765 --call app:create_app
 
 ## Deploy on Vercel
 
-The project is configured for Vercel's Python runtime. Create a Neon PostgreSQL database and add its pooled connection string as the `DATABASE_URL` environment variable in the Vercel project settings. The `api/index.py` function runs the Flask app, with requests rewritten to it so both the frontend and `/api/*` endpoints reach Flask. The app creates its tables on first start. If `DATABASE_URL` is missing, the frontend remains available and the API returns a clear setup error instead of crashing. Add `GEMINI_API_KEY` only if you want to enable the optional Gemini reader. `SECOND_SERVING_DEMO=0` disables the sample listings in a new database. For a custom domain, add its hostname as `SECOND_SERVING_HOST` so Flask accepts requests for it.
+The project is configured for Vercel's Python runtime and builds the React/TypeScript frontend with Vite. Create a Neon PostgreSQL database and add its pooled connection string as the `DATABASE_URL` environment variable in the Vercel project settings. The `api/index.py` function runs the Flask app, with requests rewritten to it so both the built frontend and `/api/*` endpoints reach Flask. The app creates its tables on first start. If `DATABASE_URL` is missing, the frontend remains available and the API returns a clear setup error instead of crashing. Add `GEMINI_API_KEY` only if you want to enable the optional Gemini reader. `SECOND_SERVING_DEMO=0` disables the sample listings in a new database. For a custom domain, add its hostname as `SECOND_SERVING_HOST` so Flask accepts requests for it.
 
 Do not use the local SQLite database for a Vercel deployment: function filesystems are temporary and are not shared across instances. Keep `DATABASE_URL` configured in every Vercel environment (production, preview and development) that should use the board.
 

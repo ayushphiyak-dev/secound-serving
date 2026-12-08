@@ -3,6 +3,8 @@ __pycache__/
 *.py[cod]
 .venv/
 data/
+node_modules/
+public/build/
 .env
 .env.*
 !.env.example
