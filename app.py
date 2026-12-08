@@ -94,41 +94,43 @@ def samples_due(db, now):
 
 def create_app(database=None, demo=None):
     app = Flask(__name__, static_folder=None)
-    if os.getenv("VERCEL") and not os.getenv("DATABASE_URL"):
-        raise RuntimeError("Set DATABASE_URL to a persistent PostgreSQL database for Vercel.")
-    database = database or os.getenv("DATABASE_URL") or os.getenv("SECOND_SERVING_DB")
-    if database is None:
-        database = ROOT / "data" / "board.sqlite3"
-    database = str(database)
-    postgres = database.startswith(("postgres://", "postgresql://"))
-    if not postgres:
-        database = Path(database)
-        database.parent.mkdir(parents=True, exist_ok=True)
-    if demo is None:
-        demo = os.getenv("SECOND_SERVING_DEMO", "1") == "1"
-    db = connect_database(database)
-    try:
-        db.execute("BEGIN" if postgres else "BEGIN IMMEDIATE")
-        schema = SCHEMA.format(
-            offer_id="BIGSERIAL PRIMARY KEY" if postgres else "INTEGER PRIMARY KEY",
-            offer_id_type="BIGINT" if postgres else "INTEGER",
-        )
-        for statement in schema.split(";"):
-            if statement.strip():
-                db.execute(statement)
-        db.execute("""INSERT INTO settings(name,value) VALUES ('secret',?)
-                      ON CONFLICT(name) DO NOTHING""", (secrets.token_hex(32),))
-        secret = db.execute("SELECT value FROM settings WHERE name='secret'").fetchone()["value"]
-        initialized = db.execute("""INSERT INTO settings(name,value) VALUES ('initialized','1')
-                                    ON CONFLICT(name) DO NOTHING""")
-        if initialized.rowcount and demo:
-            seed_samples(db, int(time.time()))
-        db.commit()
-    except BaseException:
-        db.rollback()
-        raise
-    finally:
-        db.close()
+    is_vercel = bool(os.getenv("VERCEL"))
+    database = database or os.getenv("DATABASE_URL") or None
+    if database is None and not is_vercel:
+        database = os.getenv("SECOND_SERVING_DB") or ROOT / "data" / "board.sqlite3"
+    if database is not None:
+        database = str(database)
+        postgres = database.startswith(("postgres://", "postgresql://"))
+        if not postgres:
+            database = Path(database)
+            database.parent.mkdir(parents=True, exist_ok=True)
+        if demo is None:
+            demo = os.getenv("SECOND_SERVING_DEMO", "1") == "1"
+        db = connect_database(database)
+        try:
+            db.execute("BEGIN" if postgres else "BEGIN IMMEDIATE")
+            schema = SCHEMA.format(
+                offer_id="BIGSERIAL PRIMARY KEY" if postgres else "INTEGER PRIMARY KEY",
+                offer_id_type="BIGINT" if postgres else "INTEGER",
+            )
+            for statement in schema.split(";"):
+                if statement.strip():
+                    db.execute(statement)
+            db.execute("""INSERT INTO settings(name,value) VALUES ('secret',?)
+                          ON CONFLICT(name) DO NOTHING""", (secrets.token_hex(32),))
+            secret = db.execute("SELECT value FROM settings WHERE name='secret'").fetchone()["value"]
+            initialized = db.execute("""INSERT INTO settings(name,value) VALUES ('initialized','1')
+                                        ON CONFLICT(name) DO NOTHING""")
+            if initialized.rowcount and demo:
+                seed_samples(db, int(time.time()))
+            db.commit()
+        except BaseException:
+            db.rollback()
+            raise
+        finally:
+            db.close()
+    else:
+        secret = os.getenv("SECRET_KEY") or secrets.token_hex(32)
     hosts = ["localhost", "127.0.0.1"]
     for name in ("SECOND_SERVING_HOST", "VERCEL_URL", "VERCEL_BRANCH_URL",
                  "VERCEL_PROJECT_PRODUCTION_URL"):
@@ -141,6 +143,8 @@ def create_app(database=None, demo=None):
                       SESSION_COOKIE_SECURE=os.getenv("HTTPS_ONLY") == "1" or bool(os.getenv("VERCEL")))
 
     def connection():
+        if database is None:
+            raise RuntimeError("A persistent database is required.")
         if "db" not in g:
             g.db = connect_database(database)
         return g.db
@@ -160,6 +164,11 @@ def create_app(database=None, demo=None):
     def close_db(error):
         if "db" in g:
             g.db.close()
+
+    @app.before_request
+    def require_database():
+        if database is None and request.path.startswith("/api/"):
+            return jsonify(error="Board storage is not configured. Set DATABASE_URL to a persistent PostgreSQL database in Vercel project settings, then redeploy."), 503
 
     @app.before_request
     def protect_writes():
