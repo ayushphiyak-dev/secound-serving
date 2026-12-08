@@ -1,4 +1,13 @@
 {
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "{model_data/**,public/**}",
+      "excludeFiles": "{test_*.py,qa/**,model_data/evaluation.tsv}"
+    }
+  },
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/api/index" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
