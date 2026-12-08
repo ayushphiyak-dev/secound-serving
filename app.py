@@ -209,6 +209,10 @@ def create_app(database=None, demo=None):
     def favicon():
         return send_from_directory(ROOT / "public", "favicon.svg")
 
+    @app.get("/favicon.ico")
+    def favicon_ico():
+        return send_from_directory(ROOT / "public", "favicon.ico")
+
     @app.get("/assets/<path:filename>")
     def assets(filename):
         if filename == "index.html":

@@ -163,9 +163,16 @@ class BoardTests(unittest.TestCase):
             with self.donor.get("/assets/"+name) as response:
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
-        with self.donor.get("/favicon.svg?v=1") as response:
+        with self.donor.get("/favicon.svg?v=2") as response:
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.mimetype, "image/svg+xml")
+        with self.donor.get("/favicon.ico?v=2") as response:
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.mimetype, "image/vnd.microsoft.icon")
+        with self.donor.get("/") as response:
+            page = response.get_data(as_text=True)
+            self.assertIn('href="/favicon.ico?v=2"', page)
+            self.assertIn('href="/favicon.svg?v=2"', page)
         self.assertIn("no-store", self.donor.get("/api/board").headers["Cache-Control"])
 
     def test_private_project_files_are_not_public_routes(self):
