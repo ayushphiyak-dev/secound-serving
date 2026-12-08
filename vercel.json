@@ -1,10 +1,4 @@
 {
-  "functions": {
-    "app.py": {
-      "includeFiles": "model_data/**",
-      "excludeFiles": "{test_*.py,qa/**,model_data/evaluation.tsv}"
-    }
-  },
   "headers": [
     {
       "source": "/(.*)",
