@@ -1,4 +1,5 @@
 """Run python -m unittest -v. All records live in disposable test databases."""
+import os
 import secrets
 import tempfile
 import time
@@ -8,7 +9,7 @@ from pathlib import Path
 from threading import Barrier
 from unittest.mock import patch
 
-from app import create_app
+from app import Database, create_app
 from rescue import parse_note
 
 HEADERS = {"X-Board-Request": "1"}
@@ -163,6 +164,25 @@ class BoardTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
         self.assertIn("no-store", self.donor.get("/api/board").headers["Cache-Control"])
+
+    def test_postgres_query_parameters_are_translated(self):
+        class Recorder:
+            def execute(self, query, parameters):
+                self.query = query
+                self.parameters = parameters
+                return self
+
+        connection = Recorder()
+        Database(connection, postgres=True).execute(
+            "SELECT * FROM offers WHERE id=? AND owner=:owner", {"owner": "donor"}
+        )
+        self.assertEqual(connection.query, "SELECT * FROM offers WHERE id=%s AND owner=%(owner)s")
+        self.assertEqual(connection.parameters, {"owner": "donor"})
+
+    def test_vercel_requires_a_persistent_database_url(self):
+        with patch.dict(os.environ, {"VERCEL": "1", "DATABASE_URL": "", "SECOND_SERVING_DB": ""}):
+            with self.assertRaisesRegex(RuntimeError, "DATABASE_URL"):
+                create_app()
 
     def test_next_demo_batch_preserves_history_and_real_deadlines(self):
         demo = create_app(self.path.with_name("rotation.sqlite3")).test_client()
